@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trạm Hỗ Trợ Sạc Đa Năng Tự Động (2 Hướng)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">⚡</div>
+      <div>
+        <h1>TRẠM HỖ TRỢ SẠC ĐA NĂNG TỰ ĐỘNG</h1>
+        <p>Thư viện &amp; Khu tự học — 2 Hướng: Mượn củ sạc (Khu A) &amp; Tủ kính sạc tại chỗ (Khu B)</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="clock-box">
+        <span class="label">Giờ mô phỏng:</span>
+        <strong id="simClock">--:--:--</strong>
+      </div>
+      <button class="btn btn-outline btn-sm" id="btnResetDemo">↻ Reset dữ liệu mẫu</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="kiosk">🖥️ Màn hình Kiosk &amp; Sơ đồ 18 ngăn</button>
+    <button class="tab" data-tab="simulator">🧪 Bảng Giả lập Phần cứng &amp; Nhiễu</button>
+    <button class="tab" data-tab="admin">📊 Admin Dashboard, Email &amp; Logs</button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="container">
+    <!-- TAB 1: KIOSK + 18-SLOT VISUAL MAP -->
+    <section id="tab-kiosk" class="tab-panel active">
+      <div class="kiosk-layout">
+        <!-- LEFT: KIOSK INTERACTION -->
+        <div class="card kiosk-panel">
+          <div class="card-header">
+            <h2>Màn hình thao tác Sinh viên</h2>
+            <button id="btnLogout" class="btn btn-sm btn-outline hidden">Đăng xuất phiên</button>
+          </div>
+
+          <!-- STEP 1: AUTHENTICATION (2 PATHS) -->
+          <div id="authSection">
+            <p class="hint">Chọn 1 trong 2 hướng xác thực sinh viên:</p>
+            <div class="auth-mode-switch">
+              <button class="pill active" id="authModeCard">🪪 Hướng 1: Thẻ SV / MSSV tại trạm (dùng khi ĐT hết pin)</button>
+              <button class="pill" id="authModeOtp">📧 Hướng 2: Tài khoản / Mã OTP Email</button>
+            </div>
+
+            <div class="form-group">
+              <label for="inputIdent">Nhập MSSV hoặc Quẹt thẻ SV (VD: <code>20241001</code> hoặc <code>CARD-20241001</code>)</label>
+              <div class="row">
+                <input id="inputIdent" type="text" placeholder="20241001" value="20241001" />
+                <button id="btnRequestOtp" class="btn btn-secondary hidden">Gửi mã OTP</button>
+              </div>
+              <div class="quick-chips" id="studentChips"></div>
+            </div>
+
+            <div class="form-group hidden" id="otpGroup">
+              <label for="inputOtp">Mã OTP 6 số (xem trong thông báo hoặc tab Email Log)</label>
+              <input id="inputOtp" type="text" placeholder="Nhập mã OTP 6 chữ số" />
+            </div>
+
+            <button id="btnLogin" class="btn btn-primary btn-block">Xác thực sinh viên</button>
+          </div>
+
+          <!-- STEP 2: LOGGED IN USER DASHBOARD & 2 DIRECTIONS -->
+          <div id="userSection" class="hidden">
+            <div class="user-banner" id="userBanner"></div>
+
+            <!-- ACTIVE BORROW STATUS (IF ANY) -->
+            <div id="activeBorrowCard" class="subcard hidden"></div>
+
+            <!-- ACTIVE LOCKER STATUS (IF ANY) -->
+            <div id="activeLockerCard" class="subcard hidden"></div>
+
+            <!-- 2-DIRECTION SELECTOR -->
+            <div class="direction-grid">
+              <div class="direction-card dir-a">
+                <div class="dir-tag">HƯỚNG 1 — KHU A</div>
+                <h3>🔋 Mượn củ sạc mang đi</h3>
+                <p>Pin 20.000 mAh (USB-C/Lightning/Micro), chỉ cấp phát pin &gt;70%. Phí <strong>5.000đ/lượt</strong>, tối đa 6 giờ.</p>
+
+                <div class="form-group">
+                  <label>Hình thức thanh toán:</label>
+                  <select id="selectPaymentMethod">
+                    <option value="QR">Kiểu 1: Thanh toán QR 5.000đ (timeout 120s)</option>
+                    <option value="WALLET">Kiểu 2: Trừ trực tiếp Ví Sinh viên</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>Kiểu chọn ngăn Khu A:</label>
+                  <select id="selectSlotMode">
+                    <option value="AUTO">Tự động chọn ngăn có pin &gt;70% cao nhất</option>
+                    <option value="MANUAL">Sinh viên tự chọn ngăn đủ điều kiện</option>
+                  </select>
+                </div>
+
+                <div class="form-group hidden" id="manualSlotAGroup">
+                  <label>Chọn ngăn Khu A (&gt;70%):</label>
+                  <select id="selectManualSlotA"></select>
+                </div>
+
+                <button id="btnStartBorrow" class="btn btn-primary btn-block">Bắt đầu Mượn củ sạc</button>
+              </div>
+
+              <div class="direction-card dir-b">
+                <div class="dir-tag">HƯỚNG 2 — KHU B</div>
+                <h3>🔒 Sạc tại chỗ trong tủ kính</h3>
+                <p>Gửi điện thoại/máy tính bảng vào ngăn tủ kính có sẵn dây sạc &amp; khóa bảo vệ theo thẻ SV.</p>
+
+                <div class="form-group">
+                  <label>Mã PIN bảo vệ 4 số (tùy chọn, tăng bảo mật):</label>
+                  <input id="inputLockerPin" type="password" maxlength="4" placeholder="VD: 1234 (để trống nếu chỉ dùng thẻ SV)" />
+                </div>
+
+                <div class="form-group">
+                  <label>Chọn ngăn tủ kính trống:</label>
+                  <select id="selectLockerSlotB"></select>
+                </div>
+
+                <button id="btnStartLocker" class="btn btn-accent btn-block">Mở tủ kính gửi sạc</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: 18-SLOT VISUAL MAP -->
+        <div class="card map-panel">
+          <div class="card-header">
+            <h2>Sơ đồ trạng thái 18 ngăn theo thời gian thực</h2>
+            <div class="legend">
+              <span class="dot dot-ready"></span>Sẵn sàng
+              <span class="dot dot-charging"></span>Đang sạc
+              <span class="dot dot-busy"></span>Đang dùng/Giữ
+              <span class="dot dot-empty"></span>Trống
+              <span class="dot dot-warn"></span>Cảnh báo
+            </div>
+          </div>
+
+          <div class="zone-block">
+            <div class="zone-title">
+              <h3>Khu A — Ngăn Củ sạc dự phòng mang đi (10 ngăn: A01–A10)</h3>
+              <span id="zoneASummary" class="badge"></span>
+            </div>
+            <div id="zoneAGrid" class="slot-grid"></div>
+          </div>
+
+          <div class="zone-block">
+            <div class="zone-title">
+              <h3>Khu B — Tủ kính Sạc thiết bị tại chỗ (8 ngăn: B01–B08)</h3>
+              <span id="zoneBSummary" class="badge badge-blue"></span>
+            </div>
+            <div id="zoneBGrid" class="slot-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HARDWARE & NOISE SIMULATOR -->
+    <section id="tab-simulator" class="tab-panel">
+      <div class="sim-grid">
+        <div class="card">
+          <h3>⏱️ Giả lập Thời gian &amp; Sạc bù tự động</h3>
+          <p class="hint">Tua nhanh đồng hồ hệ thống để kiểm thử timeout (30s/120s), sạc bù (&lt;90% → 100%), nhắc sớm (5h30) và quá hạn (&gt;6h) gửi email.</p>
+          <div class="btn-group">
+            <button class="btn btn-secondary" onclick="simAdvanceTime(35)">+35 giây (Test quá hạn rút sạc 30s)</button>
+            <button class="btn btn-secondary" onclick="simAdvanceTime(130)">+130 giây (Test quá hạn QR 120s)</button>
+            <button class="btn btn-secondary" onclick="simAdvanceTime(7200)">+2 giờ (Tăng SoC sạc bù)</button>
+            <button class="btn btn-warning" onclick="simAdvanceTime(19900)">+5h32 (Kích hoạt nhắc sớm 5h30)</button>
+            <button class="btn btn-danger" onclick="simAdvanceTime(22000)">+6h06 (Kích hoạt QUÁ HẠN &gt;6h + Email)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🛡️ Giả lập Nhiễu Xác thực &amp; Bảo mật Tủ kính</h3>
+          <p class="hint">Kiểm thử các ca nhiễu đầu vào và truy cập trái phép.</p>
+          <div class="btn-group">
+            <button class="btn btn-outline" id="btnSimInvalidCard">Quẹt thẻ lạ (BANK-9999)</button>
+            <button class="btn btn-outline" id="btnSimRapidTap">Quẹt lặp 2 lần liên tiếp (Test Debounce &lt;2s)</button>
+            <button class="btn btn-outline" id="btnSimWrongLockerOwner">Dùng thẻ SV khác mở tủ kính đang có máy</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>💳 Giả lập Webhook Ngân hàng (Hướng 1 — QR)</h3>
+          <div class="form-group">
+            <label>Mã đơn hàng (order_id):</label>
+            <input id="simOrderId" type="text" placeholder="Tự động điền khi có đơn QR đang chờ" />
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="simWebhook(5000, 'PAID')">✅ Báo đã nhận đúng 5.000đ</button>
+            <button class="btn btn-danger" onclick="simWebhook(3000, 'PAID')">❌ Báo sai số tiền (3.000đ)</button>
+            <button class="btn btn-warning" onclick="simWebhook(5000, 'PAID')">🔁 Gửi trùng Webhook (Idempotency)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🔋 Chỉnh mức pin SoC ngăn Khu A</h3>
+          <div class="row">
+            <select id="simSocSlot"></select>
+            <input id="simSocValue" type="number" min="0" max="100" value="65" />
+            <button class="btn btn-secondary" id="btnSimSetSoc">Cập nhật SoC %</button>
+          </div>
+          <p class="hint" style="margin-top:8px;">Mẹo: Chỉnh pin &lt;70% để kiểm tra hệ thống không cho phép cấp phát ngăn đó.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ADMIN DASHBOARD & LOGS -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="admin-grid">
+        <div class="card">
+          <h3>📧 Nhật ký Email đã gửi (SMTP / Bản xem trước Demo)</h3>
+          <div id="emailLogsContainer" class="log-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>🚨 Nhật ký Hệ thống &amp; Sự kiện Nhiễu (System &amp; Noise Logs)</h3>
+          <div id="systemLogsContainer" class="log-list"></div>
+        </div>
+
+        <div class="card full-width">
+          <h3>🔋 Lịch sử Giao dịch Hướng 1 (Mượn &amp; Trả củ sạc — Khu A)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã đơn</th><th>MSSV</th><th>Ngăn</th><th>Mã pin</th><th>Thanh toán</th><th>Trạng thái</th><th>Ngăn trả / Pin</th>
+                </tr>
+              </thead>
+              <tbody id="borrowTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card full-width">
+          <h3>🔒 Lịch sử Phiên Hướng 2 (Sạc tại chỗ tủ kính — Khu B)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã phiên</th><th>MSSV</th><th>Ngăn tủ kính</th><th>Bảo vệ PIN</th><th>Trạng thái</th><th>Bắt đầu</th><th>Kết thúc</th>
+                </tr>
+              </thead>
+              <tbody id="lockerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

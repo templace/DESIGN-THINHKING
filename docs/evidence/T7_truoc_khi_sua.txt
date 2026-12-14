@@ -1,0 +1,5 @@
+# Lần chạy test T7 TRƯỚC khi sửa — 2026-12-14 20:56:37
+
+AssertionError: Cấp trùng ngăn Khu A: ['A02', 'A02', 'A01', 'A01', 'A07']
+AssertionError: Cấp trùng ngăn tủ kính Khu B: ['B01', 'B01', 'B01', 'B01', 'B02']
+2 failed, 7 deselected in 1.77s

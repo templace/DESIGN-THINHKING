@@ -1,0 +1,8 @@
+# Lần chạy test T7 SAU khi sửa (BEGIN IMMEDIATE) — 2026-12-14 20:57:06
+# Chạy lặp 5 lần, mỗi lần 2 test × 30 vòng × 5 SV đồng thời
+
+2 passed, 7 deselected in 10.80s
+2 passed, 7 deselected in 10.53s
+2 passed, 7 deselected in 9.16s
+2 passed, 7 deselected in 10.14s
+2 passed, 7 deselected in 10.79s
